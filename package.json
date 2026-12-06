@@ -1,0 +1,17 @@
+{
+  "name": "sens-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Сервер SENS Launcher: аккаунты, друзья, чат, бонусы, каталог игр",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "games": [
+    {
+      "id": "chip-defense",
+      "title": "Chip Defense",
+      "type": "web",
+      "version": "1.0.0",
+      "developer": "SENS Studio",
+      "releaseDate": "2026-12-06",
+      "accent": "#19f0d8",
+      "featured": true,
+      "tags": [
+        "Tower Defense",
+        "Стратегия",
+        "Браузерная"
+      ],
+      "short": "Защити материнскую плату от волн вирусов, расставляя микросхемы-турели.",
+      "description": "Chip Defense — неоновый tower defense прямо на дорожках печатной платы. Строй процессорные турели, улучшай защиту и не дай вирусам добраться до ядра.\n\nИгра запускается прямо в лаунчере — без установки.",
+      "web_url": "https://chip-defense.onrender.com",
+      "icon": "assets/games/chip-defense/icon.png",
+      "banner": "assets/games/chip-defense/banner.jpg",
+      "screenshots": [
+        "assets/games/chip-defense/screen1.jpg",
+        "assets/games/chip-defense/screen2.jpg",
+        "assets/games/chip-defense/screen3.jpg"
+      ],
+      "patchnotes": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-06",
+          "notes": [
+            "Игра добавлена в SENS Launcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dotasens-3",
+      "title": "DotaSens 3",
+      "type": "web",
+      "version": "1.0.0",
+      "developer": "SENS Studio",
+      "releaseDate": "2026-12-06",
+      "accent": "#ff3d7f",
+      "tags": [
+        "MOBA",
+        "PvP",
+        "Браузерная",
+        "Онлайн"
+      ],
+      "short": "Командные арены прямо в браузере — без установки и ожидания.",
+      "description": "DotaSens 3 — браузерная MOBA студии SENS: выбирай героя, собирай предметы и ломай базу соперника.\n\nЗапускается прямо в лаунчере, вход выполняется автоматически через аккаунт SENS.",
+      "web_url": "https://gabid.onrender.com/",
+      "icon": "assets/games/dotasens-3/icon.png",
+      "banner": "assets/games/dotasens-3/banner.jpg",
+      "screenshots": [
+        "assets/games/dotasens-3/screen1.jpg",
+        "assets/games/dotasens-3/screen2.jpg",
+        "assets/games/dotasens-3/screen3.jpg"
+      ],
+      "patchnotes": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-06",
+          "notes": [
+            "Игра добавлена в SENS Launcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nocturne-zombies",
+      "title": "Nocturne Zombies",
+      "type": "godot",
+      "version": "2.9.1",
+      "developer": "SENS Studio",
+      "releaseDate": "2026-12-06",
+      "accent": "#9b5cff",
+      "featured": true,
+      "tags": [
+        "Выживание",
+        "Зомби",
+        "Хоррор"
+      ],
+      "short": "Пережить ночь. Потом ещё одну. Зомби-сурвайвал.",
+      "description": "Nocturne Zombies — сурвайвал с упором на ночные осады. Собирай ресурсы, укрепляй убежище и держи оборону против орд, которые становятся опаснее с каждой волной.",
+      "download_url": "https://github.com/123123131311111/sens-game-releases/releases/download/game1/NocturneZombie-2.9.1.zip",
+      "exe_name": "",
+      "size_mb": 498,
+      "icon": "assets/games/nocturne-zombies/icon.png",
+      "banner": "assets/games/nocturne-zombies/banner.jpg",
+      "screenshots": [
+        "assets/games/nocturne-zombies/screen1.jpg",
+        "assets/games/nocturne-zombies/screen2.jpg",
+        "assets/games/nocturne-zombies/screen3.jpg"
+      ],
+      "patchnotes": [
+        {
+          "version": "2.9.1",
+          "date": "2026-12-06",
+          "notes": [
+            "Игра добавлена в SENS Launcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beyondsens",
+      "title": "beyondSENS",
+      "type": "godot",
+      "version": "1.0.0",
+      "developer": "SENS Studio",
+      "releaseDate": "2026-12-06",
+      "accent": "#2ab7ff",
+      "tags": [
+        "Приключение",
+        "Атмосферная"
+      ],
+      "short": "Путешествие за пределы чувств — атмосферное приключение.",
+      "description": "beyondSENS — атмосферное приключение о мире, где реальность ломается на границе восприятия. Исследуй локации, решай головоломки и собирай фрагменты истории.",
+      "download_url": "https://github.com/123123131311111/sens-game-releases/releases/download/game/BeyondSENS.zip",
+      "exe_name": "",
+      "size_mb": 43,
+      "icon": "assets/games/beyondsens/icon.png",
+      "banner": "assets/games/beyondsens/banner.jpg",
+      "screenshots": [
+        "assets/games/beyondsens/screen1.jpg",
+        "assets/games/beyondsens/screen2.jpg",
+        "assets/games/beyondsens/screen3.jpg"
+      ],
+      "patchnotes": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-06",
+          "notes": [
+            "Игра добавлена в SENS Launcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warsensia",
+      "title": "WarSENSIA",
+      "type": "godot",
+      "version": "0.1.4",
+      "developer": "SENS Studio",
+      "releaseDate": "2026-12-06",
+      "accent": "#ff8a2a",
+      "tags": [
+        "Стратегия",
+        "Война"
+      ],
+      "short": "Стратегия о войне королевств Сенсии.",
+      "description": "WarSENSIA — стратегия о войне королевств: развивай владения, собирай армию и веди её в бой.\n\nРанняя версия — игра активно развивается.",
+      "download_url": "https://github.com/123123131311111/sens-game-releases/releases/download/game3/WarSENSIA_0.1.4.zip",
+      "exe_name": "",
+      "size_mb": 37,
+      "icon": "assets/games/warsensia/icon.png",
+      "banner": "assets/games/warsensia/banner.jpg",
+      "screenshots": [
+        "assets/games/warsensia/screen1.jpg",
+        "assets/games/warsensia/screen2.jpg",
+        "assets/games/warsensia/screen3.jpg"
+      ],
+      "patchnotes": [
+        {
+          "version": "0.1.4",
+          "date": "2026-12-06",
+          "notes": [
+            "Игра добавлена в SENS Launcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tuartiasens",
+      "title": "TuartiaSENS",
+      "type": "godot",
+      "version": "1.0.0",
+      "developer": "SENS Studio",
+      "releaseDate": "2026-12-06",
+      "accent": "#3ddc97",
+      "tags": [
+        "RPG",
+        "Фэнтези",
+        "Открытый мир"
+      ],
+      "short": "Фэнтезийная RPG в мире Туартии.",
+      "description": "TuartiaSENS — фэнтезийная ролевая игра в мире Туартии. Исследуй земли, полные древних руин, гильдий и опасных существ.",
+      "download_url": "https://github.com/123123131311111/sens-game-releases/releases/download/game2/TuartiaSens_Windows.zip",
+      "exe_name": "",
+      "size_mb": 1234,
+      "icon": "assets/games/tuartiasens/icon.png",
+      "banner": "assets/games/tuartiasens/banner.jpg",
+      "screenshots": [
+        "assets/games/tuartiasens/screen1.jpg",
+        "assets/games/tuartiasens/screen2.jpg",
+        "assets/games/tuartiasens/screen3.jpg"
+      ],
+      "patchnotes": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-06",
+          "notes": [
+            "Игра добавлена в SENS Launcher"
+          ]
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "id": "rw-frame-neon",
+      "title": "Рамка аватара «Неон SENS»",
+      "gameId": null,
+      "cost": 100,
+      "kind": "Косметика",
+      "description": "Светящаяся рамка профиля в лаунчере и на форуме студии.",
+      "codePrefix": "NEON",
+      "active": true
+    },
+    {
+      "id": "rw-chip-starter",
+      "title": "Стартовый набор Chip Defense",
+      "gameId": "chip-defense",
+      "cost": 150,
+      "kind": "Набор",
+      "description": "Дополнительные турели и кредиты на старте.",
+      "codePrefix": "CHIP",
+      "active": true
+    },
+    {
+      "id": "rw-war-banner",
+      "title": "Боевой штандарт WarSENSIA",
+      "gameId": "warsensia",
+      "cost": 200,
+      "kind": "Косметика",
+      "description": "Уникальный штандарт армии с эффектом неонового пламени.",
+      "codePrefix": "WAR",
+      "active": true
+    },
+    {
+      "id": "rw-nz-kit",
+      "title": "Набор выживальщика",
+      "gameId": "nocturne-zombies",
+      "cost": 250,
+      "kind": "Набор",
+      "description": "Фонарь, аптечки и усиленные доски для баррикад.",
+      "codePrefix": "NOCT",
+      "active": true
+    },
+    {
+      "id": "rw-dota-skin",
+      "title": "Скин героя для DotaSens 3",
+      "gameId": "dotasens-3",
+      "cost": 300,
+      "kind": "Скин",
+      "description": "Эксклюзивный неоновый облик героя.",
+      "codePrefix": "DS3",
+      "active": true
+    },
+    {
+      "id": "rw-tuartia-pet",
+      "title": "Питомец-компаньон «Светлячок»",
+      "gameId": "tuartiasens",
+      "cost": 350,
+      "kind": "Питомец",
+      "description": "Летающий спутник, подсвечивающий тайники в Туартии.",
+      "codePrefix": "TUAR",
+      "active": true
+    },
+    {
+      "id": "rw-beyond-art",
+      "title": "Цифровой артбук beyondSENS",
+      "gameId": "beyondsens",
+      "cost": 500,
+      "kind": "Бонус",
+      "description": "Концепт-арты и заметки разработчиков.",
+      "codePrefix": "BYND",
+      "active": true
+    }
+  ],
+  "announcements": [
+    {
+      "id": "an-welcome",
+      "title": "Добро пожаловать в SENS Launcher!",
+      "text": "Все игры студии в одном месте: играйте, добавляйте друзей и получайте SENS Points за каждый день.",
+      "kind": "event",
+      "ts": "2026-12-06T10:00:00.000Z",
+      "active": true
+    }
+  ]
+}
