@@ -78,6 +78,7 @@ function createCore(db, { seed, admins = [], onChange = () => {} }) {
   for (const k of ['sessions', 'chats', 'reads']) db[k] = db[k] || {};
   db.stats = db.stats || { launches: {}, playtime: {}, redeemed: 0 };
   db.chats.global = db.chats.global || [];
+  db.launcher = db.launcher || null;
 
   const live = new Map(); // userId -> { presence, lastSeen }
   const save = () => onChange();
@@ -91,9 +92,18 @@ function createCore(db, { seed, admins = [], onChange = () => {} }) {
     return {
       role: 'user', points: 0, streak: 0, lastDaily: null, launches: {}, inventory: [], history: [],
       friends: [], requestsIn: [], requestsOut: [], playtime: {}, banned: false, bio: '', createdAt: nowIso(),
+      avatar: null, banner: null, about: '', accent: null, favoriteGame: null,
       ...u,
     };
   }
+
+  /** Картинка профиля: только http(s)-ссылка (обычно /api/files/… этого же сервера). */
+  const cleanImageUrl = (v) => {
+    if (v === null || v === '') return null;
+    const s = String(v).trim().slice(0, 500);
+    if (!/^https?:\/\/[^\s]+$/i.test(s)) fail('Некорректная ссылка на картинку');
+    return s;
+  };
 
   // Аккаунты владельцев из переменной ADMIN_USERS: создаются при первом запуске, роль admin закрепляется.
   for (const a of admins) {
@@ -128,11 +138,12 @@ function createCore(db, { seed, admins = [], onChange = () => {} }) {
   const publicUser = (u) => ({
     id: u.id, username: u.username, role: u.role, points: u.points, streak: u.streak || 0,
     lastDaily: u.lastDaily, avatar: u.avatar || null, bio: u.bio || '', createdAt: u.createdAt,
+    banner: u.banner || null, about: u.about || '', accent: u.accent || null, favoriteGame: u.favoriteGame || null,
   });
   function userCard(u) {
     const p = presenceOf(u);
     return {
-      id: u.id, username: u.username, bio: u.bio || '', bot: false, role: u.role,
+      id: u.id, username: u.username, bio: u.bio || '', bot: false, role: u.role, avatar: u.avatar || null,
       presence: { ...p, gameTitle: p.gameId ? gameTitle(p.gameId) : null },
       lastSeen: lastSeenIso(u),
     };
@@ -275,11 +286,59 @@ function createCore(db, { seed, admins = [], onChange = () => {} }) {
       return {};
     },
 
-    updateProfile(token, { bio }) {
+    /** Частичное обновление профиля: передаются только меняемые поля. Возвращает и прежние картинки — для очистки. */
+    updateProfile(token, patch = {}) {
       const u = auth(token);
-      u.bio = String(bio || '').slice(0, 80);
+      const old = { avatar: u.avatar, banner: u.banner };
+      if ('bio' in patch) u.bio = String(patch.bio || '').slice(0, 80);
+      if ('about' in patch) u.about = String(patch.about || '').slice(0, 600);
+      if ('avatar' in patch) u.avatar = cleanImageUrl(patch.avatar);
+      if ('banner' in patch) u.banner = cleanImageUrl(patch.banner);
+      if ('accent' in patch) u.accent = /^#[0-9a-f]{6}$/i.test(patch.accent || '') ? patch.accent : null;
+      if ('favoriteGame' in patch) u.favoriteGame = db.games.some((g) => g.id === patch.favoriteGame) ? patch.favoriteGame : null;
       save();
-      return { user: publicUser(u) };
+      return { user: publicUser(u), replaced: [old.avatar !== u.avatar && old.avatar, old.banner !== u.banner && old.banner].filter(Boolean) };
+    },
+
+    /** Публичный профиль любого игрока — то, что видят другие. */
+    getProfile(token, userId) {
+      const me = auth(token);
+      const u = userById(userId);
+      if (!u || (u.banned && me.role !== 'admin')) fail('Игрок не найден', 404);
+      const playtime = Object.entries(u.playtime || {})
+        .filter(([id, sec]) => sec > 0 && db.games.some((g) => g.id === id))
+        .sort((a, b) => b[1] - a[1]);
+      return {
+        profile: {
+          ...userCard(u),
+          banner: u.banner || null, about: u.about || '', accent: u.accent || null, favoriteGame: u.favoriteGame || null,
+          points: u.points, streak: u.streak || 0, createdAt: u.createdAt, banned: !!u.banned,
+          playtime: Object.fromEntries(playtime),
+          playtimeTotal: playtime.reduce((a, [, s]) => a + s, 0),
+          friendsCount: u.friends.length,
+          friends: u.friends.map(userById).filter(Boolean).slice(0, 12).map(userCard),
+          relation: u.id === me.id ? 'self' : me.friends.includes(u.id) ? 'friend' : me.requestsOut.includes(u.id) ? 'out' : me.requestsIn.includes(u.id) ? 'in' : 'none',
+        },
+      };
+    },
+
+    // ---------- обновление лаунчера
+    getLauncherUpdate() {
+      return { update: db.launcher || null };
+    },
+
+    adminSetLauncherUpdate(token, { version, url, notes, mandatory } = {}) {
+      auth(token, 'admin');
+      if (!version && !url) {
+        db.launcher = null; // отменить обновление
+        save();
+        return { update: null };
+      }
+      if (!/^\d+\.\d+\.\d+$/.test(String(version || ''))) fail('Версия в формате 1.2.3');
+      if (!/^https:\/\/[^\s]+\.exe(\?[^\s]*)?$/i.test(String(url || ''))) fail('Нужна https-ссылка на установщик .exe');
+      db.launcher = { version, url: String(url).trim(), notes: String(notes || '').trim().slice(0, 1000), mandatory: !!mandatory, ts: nowIso() };
+      save();
+      return { update: db.launcher };
     },
 
     // ---------- catalog
@@ -450,7 +509,8 @@ function createCore(db, { seed, admins = [], onChange = () => {} }) {
       (db.reads[u.id] = db.reads[u.id] || {})[conv] = nowIso();
       save();
       const list = db.chats[conv] || [];
-      return { messages: clone(after ? list.filter((m) => m.ts > after) : list.slice(-80)) };
+      const picked = after ? list.filter((m) => m.ts > after) : list.slice(-80);
+      return { messages: picked.map((m) => ({ ...m, fromAvatar: userById(m.from)?.avatar || null })) };
     },
 
     sendMessage(token, conv, { text, type = 'text', gameId = null } = {}) {
@@ -631,6 +691,12 @@ function createCore(db, { seed, admins = [], onChange = () => {} }) {
       pushMessage('global', 'system', text, { type: 'system', fromName: 'SENS' });
       save();
       return {};
+    },
+
+    /** Для загрузки файлов: кто делает запрос. */
+    whoami(token) {
+      const u = auth(token);
+      return { id: u.id, role: u.role };
     },
 
     /** Для хранилища: текущее состояние базы. */

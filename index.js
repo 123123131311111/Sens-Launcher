@@ -20,6 +20,13 @@ const { MongoStore, FileStore } = require('./store');
 const seed = require('./seed.json');
 
 const PORT = Number(process.env.PORT) || 3000;
+const MB = 1024 * 1024;
+const crypto = require('crypto');
+const FILE_ID = /^[a-f0-9]{32}\.(png|jpg|webp|gif)$/;
+const fileIdFromUrl = (url) => {
+  const m = /\/api\/files\/([a-f0-9]{32}\.(?:png|jpg|webp|gif))$/.exec(String(url || ''));
+  return m ? m[1] : null;
+};
 
 function parseAdmins(raw) {
   return String(raw || '')
@@ -114,8 +121,79 @@ async function main() {
   api.get('/auth/me', h((r, t) => core.me(t)));
   api.post('/auth/logout', h((r, t) => core.logout(t)));
   api.post('/auth/password', limitAuth, h((r, t, b) => core.changePassword(t, b)));
-  api.patch('/me', h((r, t, b) => core.updateProfile(t, b)));
+  api.patch('/me', async (req, res) => {
+    try {
+      const me = core.whoami(tokenOf(req));
+      const { user, replaced } = core.updateProfile(tokenOf(req), req.body || {});
+      // старые аватар/обложку этого игрока удаляем из хранилища (ошибка очистки не мешает сохранению)
+      for (const url of replaced) {
+        try {
+          const id = fileIdFromUrl(url);
+          const f = id && (await store.getFile(id));
+          if (f && f.owner === me.id && f.kind !== 'game') await store.deleteFile(id);
+        } catch (err) {
+          console.error('[sens] очистка картинок:', err.message);
+        }
+      }
+      res.json({ user });
+    } catch (e) {
+      res.status(e.status || 500).json({ error: e.status ? e.message : 'Внутренняя ошибка сервера' });
+    }
+  });
   api.get('/me/profile', h((r, t) => core.getProfileData(t)));
+  api.get('/users/:id/profile', h((r, t) => core.getProfile(t, r.params.id)));
+
+  // картинки: POST /files?kind=game|avatar|banner (тело — сам файл), GET /files/:id
+  const IMAGE_SIG = [
+    ['png', 'image/png', (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47],
+    ['jpg', 'image/jpeg', (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+    ['webp', 'image/webp', (b) => b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP'],
+    ['gif', 'image/gif', (b) => b.slice(0, 3).toString() === 'GIF'],
+  ];
+  const KIND_LIMIT = { game: 4 * MB, avatar: 1 * MB, banner: 2 * MB };
+  const uploads = new Map(); // userId -> { n, reset }
+  api.post('/files', express.raw({ type: () => true, limit: 4 * MB }), async (req, res) => {
+    try {
+      const me = core.whoami(tokenOf(req));
+      const kind = String(req.query.kind || '');
+      if (!(kind in KIND_LIMIT)) return res.status(400).json({ error: 'kind: game, avatar или banner' });
+      if (kind === 'game' && me.role !== 'admin') return res.status(403).json({ error: 'Недостаточно прав' });
+      const data = req.body;
+      if (!Buffer.isBuffer(data) || !data.length) return res.status(400).json({ error: 'Пустой файл' });
+      if (data.length > KIND_LIMIT[kind]) return res.status(413).json({ error: `Файл больше ${KIND_LIMIT[kind] / MB} МБ` });
+      const sig = IMAGE_SIG.find(([, , test]) => test(data));
+      if (!sig) return res.status(415).json({ error: 'Поддерживаются PNG, JPG, WEBP и GIF' });
+      const now = Date.now();
+      const q = uploads.get(me.id) || { n: 0, reset: now + 3600_000 };
+      if (now > q.reset) Object.assign(q, { n: 0, reset: now + 3600_000 });
+      if (++q.n > (me.role === 'admin' ? 300 : 30)) return res.status(429).json({ error: 'Слишком много загрузок, попробуйте через час' });
+      uploads.set(me.id, q);
+      const id = `${crypto.createHash('sha256').update(`${me.id}:${kind}:`).update(data).digest('hex').slice(0, 32)}.${sig[0]}`;
+      await store.putFile(id, { mime: sig[1], owner: me.id, kind }, data);
+      res.json({ id, url: `${req.protocol}://${req.get('host')}/api/files/${id}` });
+    } catch (e) {
+      if (!e.status) console.error(e);
+      res.status(e.status || 500).json({ error: e.status ? e.message : 'Не удалось сохранить файл' });
+    }
+  });
+  api.get('/files/:id', async (req, res) => {
+    if (!FILE_ID.test(req.params.id)) return res.status(404).end();
+    try {
+      const f = await store.getFile(req.params.id);
+      if (!f) return res.status(404).end();
+      res.set('Content-Type', f.mime);
+      res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      res.set('Access-Control-Allow-Origin', '*');
+      res.send(f.data);
+    } catch (e) {
+      console.error(e);
+      res.status(500).end();
+    }
+  });
+
+  // обновление лаунчера
+  api.get('/launcher', h(() => core.getLauncherUpdate()));
+  api.put('/admin/launcher', h((r, t, b) => core.adminSetLauncherUpdate(t, b)));
 
   // каталог и бонусы
   api.get('/games', h((r, t) => core.getGames(t)));
@@ -160,7 +238,11 @@ async function main() {
   app.use('/api', api);
   app.get('/', (_req, res) => res.type('text').send('SENS server is running. API: /api'));
   app.use((_req, res) => res.status(404).json({ error: 'Не найдено' }));
-  app.use((err, _req, res, _next) => res.status(err.status || 400).json({ error: err.type === 'entity.parse.failed' ? 'Некорректный JSON' : 'Ошибка запроса' }));
+  app.use((err, _req, res, _next) =>
+    res.status(err.status || 400).json({
+      error: err.type === 'entity.parse.failed' ? 'Некорректный JSON' : err.type === 'entity.too.large' ? 'Файл слишком большой' : 'Ошибка запроса',
+    })
+  );
 
   const server = app.listen(PORT, () => console.log(`[sens] сервер запущен на порту ${PORT}`));
 

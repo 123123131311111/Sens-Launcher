@@ -21,12 +21,13 @@ function toDocs(db) {
   docs.set('rewards', db.rewards);
   docs.set('announcements', db.announcements);
   docs.set('stats', db.stats);
+  if (db.launcher) docs.set('launcher', db.launcher);
   return docs;
 }
 
 function fromDocs(rows) {
   if (!rows.length) return null;
-  const db = { users: [], chats: {}, reads: {}, sessions: {}, games: [], rewards: [], announcements: [], stats: null };
+  const db = { users: [], chats: {}, reads: {}, sessions: {}, games: [], rewards: [], announcements: [], stats: null, launcher: null };
   for (const { _id, v } of rows) {
     const [kind, ...rest] = _id.split(':');
     const key = rest.join(':');
@@ -68,6 +69,20 @@ class MongoStore {
     this.cache = next;
     return ops.length;
   }
+  // ---------- картинки: отдельная коллекция files, в память не грузятся
+  files() {
+    return this.client.db(this.dbName).collection('files');
+  }
+  async putFile(id, meta, data) {
+    await this.files().updateOne({ _id: id }, { $setOnInsert: { ...meta, size: data.length, data, ts: new Date() } }, { upsert: true });
+  }
+  async getFile(id) {
+    const f = await this.files().findOne({ _id: id });
+    return f ? { mime: f.mime, owner: f.owner, kind: f.kind, data: Buffer.from(f.data.buffer || f.data) } : null;
+  }
+  async deleteFile(id) {
+    await this.files().deleteOne({ _id: id });
+  }
   async close() {
     await this.client.close();
   }
@@ -92,6 +107,27 @@ class FileStore {
     await fs.promises.writeFile(tmp, JSON.stringify(db), 'utf8');
     await fs.promises.rename(tmp, this.file);
     return 1;
+  }
+  // ---------- картинки: папка files/ рядом с файлом базы
+  fileDir() {
+    return path.join(path.dirname(this.file), 'files');
+  }
+  async putFile(id, meta, data) {
+    await fs.promises.mkdir(this.fileDir(), { recursive: true });
+    if (fs.existsSync(path.join(this.fileDir(), id + '.json'))) return; // тот же файл уже загружен
+    await fs.promises.writeFile(path.join(this.fileDir(), id), data);
+    await fs.promises.writeFile(path.join(this.fileDir(), id + '.json'), JSON.stringify(meta));
+  }
+  async getFile(id) {
+    try {
+      const meta = JSON.parse(await fs.promises.readFile(path.join(this.fileDir(), id + '.json'), 'utf8'));
+      return { ...meta, data: await fs.promises.readFile(path.join(this.fileDir(), id)) };
+    } catch {
+      return null;
+    }
+  }
+  async deleteFile(id) {
+    for (const f of [id, id + '.json']) await fs.promises.rm(path.join(this.fileDir(), f), { force: true });
   }
   async close() {}
 }
